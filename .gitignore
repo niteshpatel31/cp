@@ -1,0 +1,11 @@
+main
+.gdbinit
+.clangd
+*.out
+*.exe
+*.text
+*.text
+*.log
+*.core_dump
+*.data
+core.*
