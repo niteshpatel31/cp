@@ -1,6 +1,8 @@
 #include <cmath>
+#include <chrono>
 #include <cstdlib>
 #include <fmt/base.h>
+#include "binary_exponentiation.cpp"
 using namespace fmt;
 class Mod {
 private:
@@ -16,11 +18,13 @@ public:
   int mod_sub(int a, int b, int m) { return ((a % m - b % m) + m) % m; }
   int mod_mul(int a, int b, int m) { return (a % m * b % m) % m; }
   int mod_exp(int a, int b, int m) { return (int)std::pow(a % m, b) % m; }
+  int mod_pow() { return mod_exp(); }
   void all(void) {
     println("add : {0}", mod_add());
     println("sub : {0}", mod_sub());
     println("mul : {0}", mod_mul());
     println("exp : {0}", mod_exp());
+    println("pow : {0}", mod_pow());
     return;
   }
 };
