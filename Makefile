@@ -4,7 +4,7 @@ lib:=-lfmt
 run: build
 
 build:
-	@g++ $(file).cpp -g -Wall -Werror -Wextra -fsanitize=address -fsanitize=undefined -o $(bin) -std=c++20 $(lib)&& ./$(bin) <input > output && cat output
+	@g++ $(file).cpp -g -Wall -Werror -Wextra -fsanitize=address -fsanitize=undefined -o $(bin) -std=c++23 $(lib)&& ./$(bin) <input > output && bat output -n -f
 
 clean:
 	rm -rf $(file).o $(bin)
