@@ -2,8 +2,7 @@ CXX      := g++
 CXXFLAGS := -std=c++23 -g -Wall -Werror -Wextra -fsanitize=address,undefined
 LDFLAGS  := -lfmt
 
-file     ?= file
-SRC      := $(file).cpp
+file     := test.cpp 
 TARGET   := main 
 DEPS     := $(wildcard *.hpp *.h)
 
@@ -12,9 +11,9 @@ DEPS     := $(wildcard *.hpp *.h)
 run: $(TARGET)
 	@./$(TARGET) < input > output && bat output -n -f
 
-$(TARGET): $(SRC) $(DEPS) FORCE
-	@if [ "$$(cat .last_src 2>/dev/null)" != "$(SRC)" ] || [ "$(SRC)" -nt "$(TARGET)" ] || [ ! -f "$(TARGET)" ]; then \
-		$(CXX) $(CXXFLAGS) $(SRC) -o $(TARGET) $(LDFLAGS) && echo "$(SRC)" > .last_src; \
+$(TARGET): $(file) $(DEPS) FORCE
+	@if [ "$$(cat .last_src 2>/dev/null)" != "$(file)" ] || [ "$(file)" -nt "$(TARGET)" ] || [ ! -f "$(TARGET)" ]; then \
+		$(CXX) $(CXXFLAGS) $(file) -o $(TARGET) $(LDFLAGS) && echo "$(file)" > .last_src; \
 	fi
 
 FORCE:
