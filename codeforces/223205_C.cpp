@@ -1,43 +1,48 @@
-#include <iostream>
+#include <bits/stdc++.h>
+#include <cstdlib>
 
-// Function to check if binary representation is palindrome
-bool is_bin_palindrome(int num)
-{
-    // Convert to binary string
-    std::string binary = "";
-    while (num > 0)
-    {
-        binary = std::to_string(num % 2) + binary;
-        num /= 2;
+using ll = int64_t;
+using ull = uint64_t;
+using uint = uint32_t;
+using ushort = uint16_t;
+using byte = int8_t;
+using ubyte = uint8_t;
+#define int int32_t
+#define short int16_t
+constexpr char END{'\n'};
+constexpr char yes[]{"YES"};
+constexpr char no[]{"NO"};
+constexpr double MOD{1e9 + 7};
+
+using namespace std;
+
+[[gnu::always_inline]] inline bool check(int n) noexcept {
+  size_t idx{};
+  auto s{bitset<31>(n).to_string()};
+  for (size_t i{}; i < s.size(); ++i)
+    if (s[i] == '1') {
+      idx = i;
+      break;
     }
+  for (int i{0}; idx < s.size() / 2; ++idx)
+    if (s[idx] != s[s.size() - ++i])
+      return false;
 
-    // Check if palindrome
-    int left = 0;
-    int right = binary.length() - 1;
-
-    while (left < right)
-    {
-        if (binary[left] != binary[right])
-        {
-            return false;
-        }
-        left++;
-        right--;
-    }
-    return true;
+  return n % 2 ? true : false;
 }
 
-bool is_odd(unsigned int num)
-{
-    if (num % 2 != 0)
-        return true;
-    return false;
+[[gnu::always_inline]] inline void solve(void) noexcept {
+  int n{};
+  cin >> n;
+  cout << (check(n) ? yes : no);
+  return;
 }
 
-int main(int argc, char const *argv[])
-{
-    unsigned int num;
-    std::cin >> num;
-    (is_odd(num) && is_bin_palindrome(num)) ? std::cout << "YES" : std::cout << "NO";
-    exit(EXIT_SUCCESS);
+signed main() {
+  ios::sync_with_stdio(false);
+  cin.tie(nullptr);
+  cout.tie(nullptr);
+
+  solve();
+  return EXIT_SUCCESS;
 }

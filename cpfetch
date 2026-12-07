@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/usr/bin/env sh 
 # cpfetch.sh - fetch sample test cases from Codeforces, AtCoder, CodeChef, LeetCode.
 # Needs: curl, perl, jq
 #
@@ -198,6 +198,8 @@ main() {
     esac
   done
   [[ -n $URL ]] || { usage; exit 1; }
+  URL=${URL#URL=}                                      # tolerate "cpfetch URL=https://..."
+  [[ $URL =~ ^https?:// ]] || die "'$URL' is not a URL (usage: cpfetch https://codeforces.com/...)"
 
   command -v curl >/dev/null || die "curl is required"
   command -v perl >/dev/null || die "perl is required"
@@ -220,261 +222,6 @@ main() {
   count=$(find "$TMP" -maxdepth 1 -name 'in*' | wc -l)
   ((count > 0)) || die "no samples found"
   mkdir -p "$DIR"
-
-#!/usr/bin/env bash
-# cpfetch.sh - fetch sample test cases from Codeforces, AtCoder, CodeChef, LeetCode.
-# Needs: curl, perl, jq
-#
-# Files are always written into ONE shared directory (the "CP root"):
-#   $CP_ROOT  (default: ~/cp)   ->  input, expected   (or input1, output1, ... with --all)
-set -euo pipefail
-
-CP_ROOT="${CP_ROOT:-$HOME/cp}"
-UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
-
-die() { echo "cpfetch: $*" >&2; exit 1; }
-
-# fancy output only on a real terminal (not inside nvim's notifications, not when piped)
-PRETTY=0
-C_B='' C_G='' C_Y='' C_C='' C_D='' C_R=''
-if [[ -t 1 && -z ${NO_COLOR:-} ]]; then
-  PRETTY=1
-  C_B=$'\e[1m' C_G=$'\e[32m' C_Y=$'\e[33m' C_C=$'\e[36m' C_D=$'\e[2m' C_R=$'\e[0m'
-fi
-
-# preview FILE LABEL: first lines of a file under a small header
-preview() {
-  local f=$1 label=$2 max=12 n viewer
-  n=$(wc -l <"$f")
-  printf '\n%s%s%s %s%s\n' "$C_B$C_C" "$label" "$C_R" "$C_D" "──────────────────────────$C_R"
-  viewer=$(command -v bat || command -v batcat || true)
-  if [[ -n $viewer ]]; then
-    head -n "$max" "$f" | "$viewer" --style=plain --paging=never --color=always
-  else
-    head -n "$max" "$f"
-  fi
-  if ((n > max)); then printf '%s… %d more line(s)%s\n' "$C_D" $((n - max)) "$C_R"; fi
-}
-
-usage() {
-  cat <<EOF
-Usage: cpfetch.sh URL [-n N] [--all] [-d DIR]
-
-  URL        problem page on codeforces.com, atcoder.jp, codechef.com or leetcode.com
-  -n N       use sample N (default 1)           -> DIR/input, DIR/expected
-  --all      write every sample                 -> DIR/input1, DIR/output1, ...
-  -d DIR     output directory (default: \$CP_ROOT = $CP_ROOT)
-EOF
-}
-
-# ------------------------------------------------------------ shared perl
-# Reads a page on stdin, extracts samples and writes in1,out1,in2,out2... into $TMP
-read -r -d '' PERL_COMMON <<'EOF' || true
-my $d = shift;
-my $t = <STDIN>;
-sub clean {
-  my $s = shift;
-  $s =~ s/<br\s*\/?>/\n/g;
-  $s =~ s/<\/div>/\n/g;
-  $s =~ s/<[^>]+>//g;
-  $s =~ s/&lt;/</g; $s =~ s/&gt;/>/g; $s =~ s/&quot;/"/g;
-  $s =~ s/&#39;/'/g; $s =~ s/&amp;/&/g;
-  $s =~ s/\r//g; $s =~ s/[ \t]+\n/\n/g;
-  $s =~ s/^\n+//; $s =~ s/\n+$//;
-  return "$s\n";
-}
-sub emit {
-  my ($i, $o) = @_;
-  for my $k (0 .. $#$i) {
-    my $n = $k + 1;
-    open my $f, ">", "$d/in$n" or die $!;
-    print $f clean($i->[$k]);
-    close $f;
-    if (defined $o->[$k]) {
-      open my $g, ">", "$d/out$n" or die $!;
-      print $g clean($o->[$k]);
-      close $g;
-    }
-  }
-}
-EOF
-
-run_perl() { perl -0777 -e "$PERL_COMMON"$'\n'"$1" "$TMP"; }
-
-# ------------------------------------------------------------- Codeforces
-read -r -d '' CF_BODY <<'EOF' || true
-my @i = $t =~ m{<div class="input">.*?<pre[^>]*>(.*?)</pre>}sg;
-my @o = $t =~ m{<div class="output">.*?<pre[^>]*>(.*?)</pre>}sg;
-emit(\@i, \@o);
-EOF
-
-codeforces() {
-  curl -fsSL -A "$UA" "$URL" | run_perl "$CF_BODY" \
-    || die "download failed (blocked by Cloudflare, or wrong URL?)"
-}
-
-# ---------------------------------------------------------------- AtCoder
-# Pages contain both English ("Sample Input 1") and Japanese ("入力例 1") sections.
-# The heading may contain a "Copy" button span, hence the tempered match up to </h3>.
-read -r -d '' AT_BODY <<'EOF' || true
-my @i = $t =~ m{<h3>\s*Sample Input\s*\d+(?:(?!</h3>).)*</h3>\s*<pre[^>]*>(.*?)</pre>}sg;
-my @o = $t =~ m{<h3>\s*Sample Output\s*\d+(?:(?!</h3>).)*</h3>\s*<pre[^>]*>(.*?)</pre>}sg;
-unless (@i) {
-  @i = $t =~ m{<h3>\s*入力例\s*\d+(?:(?!</h3>).)*</h3>\s*<pre[^>]*>(.*?)</pre>}sg;
-  @o = $t =~ m{<h3>\s*出力例\s*\d+(?:(?!</h3>).)*</h3>\s*<pre[^>]*>(.*?)</pre>}sg;
-}
-emit(\@i, \@o);
-EOF
-
-atcoder() {
-  curl -fsSL -A "$UA" -H 'Accept-Language: en' "$URL" | run_perl "$AT_BODY" \
-    || die "download failed (running contest needs login; or wrong URL?)"
-}
-
-# --------------------------------------------------------------- CodeChef
-codechef() {
-  local contest code re1='codechef\.com/([^/]+)/problems/([^/?#]+)' re2='/problems/([^/?#]+)'
-  if [[ $URL =~ $re1 ]]; then
-    contest=${BASH_REMATCH[1]}; code=${BASH_REMATCH[2]}
-  elif [[ $URL =~ $re2 ]]; then
-    contest=PRACTICE; code=${BASH_REMATCH[1]}
-  else
-    die "expected a URL like codechef.com/problems/CODE"
-  fi
-
-  local json
-  json=$(curl -fsS -A "$UA" -H 'Accept: application/json' \
-    "https://www.codechef.com/api/contests/$contest/problems/$code") \
-    || die "CodeChef request failed"
-
-  local k=0 c
-  while IFS= read -r c; do
-    k=$((k + 1))
-    jq -r '.input  // "" | rtrimstr("\n")' <<<"$c" | tr -d '\r' >"$TMP/in$k"
-    jq -r '.output // "" | rtrimstr("\n")' <<<"$c" | tr -d '\r' >"$TMP/out$k"
-  done < <(jq -c '[.. | (.sampleTestCases?, .sample_test_cases?) | select(type=="array")]
-                  | first // [] | .[]' <<<"$json")
-
-  ((k > 0)) || die "no samples found in CodeChef response"
-}
-
-# --------------------------------------------------------------- LeetCode
-leetcode() {
-  local re='/problems/([^/?#]+)'
-  [[ $URL =~ $re ]] || die "expected a URL like leetcode.com/problems/two-sum/"
-  local slug=${BASH_REMATCH[1]}
-
-  local payload resp
-  payload=$(jq -nc --arg s "$slug" '{
-    query: "query q($s:String!){question(titleSlug:$s){exampleTestcases metaData content}}",
-    variables: {s: $s}}')
-  resp=$(curl -fsS -A "$UA" -H 'Content-Type: application/json' \
-    -H "Referer: https://leetcode.com/problems/$slug/" \
-    --data "$payload" https://leetcode.com/graphql) || die "LeetCode request failed"
-
-  local ex meta per
-  ex=$(jq -r '.data.question.exampleTestcases // empty' <<<"$resp")
-  [[ -n $ex ]] || die "problem not found"
-  meta=$(jq -r '.data.question.metaData // empty' <<<"$resp")
-  per=$(jq -r '.params | length' <<<"$meta" 2>/dev/null || echo 0)
-  [[ $per =~ ^[0-9]+$ ]] || per=0
-
-  local -a lines outs
-  mapfile -t lines <<<"$ex"
-  ((per > 0)) || per=${#lines[@]}      # class-design problems: one big sample
-
-  # expected outputs: scrape "Output: ..." lines from the statement
-  mapfile -t outs < <(jq -r '.data.question.content // ""' <<<"$resp" \
-    | sed -E 's/<br[^>]*>/\n/g; s/<\/p>/\n/g; s/<[^>]+>//g; s/&quot;/"/g; s/&lt;/</g; s/&gt;/>/g; s/&amp;/\&/g; s/&nbsp;/ /g' \
-    | sed -nE 's/^.*Output:[[:space:]]*(.*[^[:space:]])[[:space:]]*$/\1/p')
-
-  local i k=0
-  for ((i = 0; i < ${#lines[@]}; i += per)); do
-    k=$((k + 1))
-    printf '%s\n' "${lines[@]:i:per}" >"$TMP/in$k"
-    if [[ -n ${outs[k - 1]:-} ]]; then printf '%s\n' "${outs[k - 1]}" >"$TMP/out$k"; fi
-  done
-}
-
-# ------------------------------------------------------------------- main
-main() {
-  local N=1 ALL=0 DIR=$CP_ROOT
-  URL=""
-  while (($#)); do
-    case $1 in
-      -n) N=${2:?-n needs a number}; shift 2 ;;
-      -a | --all) ALL=1; shift ;;
-      -d) DIR=${2:?-d needs a directory}; shift 2 ;;
-      -h | --help) usage; exit 0 ;;
-      *) URL=$1; shift ;;
-    esac
-  done
-  [[ -n $URL ]] || { usage; exit 1; }
-
-  command -v curl >/dev/null || die "curl is required"
-  command -v perl >/dev/null || die "perl is required"
-  command -v jq   >/dev/null || die "jq is required"
-
-  TMP=$(mktemp -d)
-  trap 'rm -rf "$TMP"' EXIT
-
-  local site
-  case $URL in
-    *codeforces.com*) site=Codeforces ;;
-    *atcoder.jp*)     site=AtCoder ;;
-    *codechef.com*)   site=CodeChef ;;
-    *leetcode.*)      site=LeetCode ;;
-    *) die "unsupported site (Codeforces, AtCoder, CodeChef, LeetCode)" ;;
-  esac
-  ((PRETTY)) && printf '%s▶ cpfetch%s %s→%s %s%s%s\n' "$C_B$C_C" "$C_R" "$C_D" "$C_R" "$C_B" "$site" "$C_R"
-  case $site in
-    Codeforces) codeforces ;;
-    AtCoder)    atcoder ;;
-    CodeChef)   codechef ;;
-    LeetCode)   leetcode ;;
-  esac
-
-  local count
-  count=$(find "$TMP" -maxdepth 1 -name 'in*' | wc -l)
-  ((count > 0)) || die "no samples found"
-  mkdir -p "$DIR"
-
-  local k
-  if ((ALL)); then
-    rm -f "$DIR"/input[0-9]* "$DIR"/output[0-9]*      # no stale samples from a previous problem
-    for ((k = 1; k <= count; k++)); do
-      cp "$TMP/in$k" "$DIR/input$k"
-      if [[ -f $TMP/out$k ]]; then cp "$TMP/out$k" "$DIR/output$k"; fi
-    done
-    if ((PRETTY)); then
-      printf '%s✔%s %d sample(s) → %s%s/input1, output1, …%s\n' "$C_G" "$C_R" "$count" "$C_B" "$DIR" "$C_R"
-    else
-      echo "wrote $count sample(s) to $DIR"
-    fi
-  else
-    ((N >= 1 && N <= count)) || die "only $count sample(s) found"
-    rm -f "$DIR/expected"                              # never compare against a stale answer
-    cp "$TMP/in$N" "$DIR/input"
-    if [[ -f $TMP/out$N ]]; then cp "$TMP/out$N" "$DIR/expected"; fi
-    if ((PRETTY)); then
-      printf '%s✔%s sample %d/%d → %s%s/input%s\n' "$C_G" "$C_R" "$N" "$count" "$C_B" "$DIR" "$C_R"
-      if [[ -f $DIR/expected ]]; then
-        printf '%s✔%s expected   → %s%s/expected%s\n' "$C_G" "$C_R" "$C_B" "$DIR" "$C_R"
-      else
-        printf '%s!%s no expected output on this page (%scheck%s will refuse to run)\n' "$C_Y" "$C_R" "$C_B" "$C_R"
-      fi
-      preview "$DIR/input" "input"
-      if [[ -f $DIR/expected ]]; then preview "$DIR/expected" "expected"; fi
-    elif [[ -f $DIR/expected ]]; then
-      echo "wrote sample $N/$count to $DIR/input and $DIR/expected"
-    else
-      echo "wrote sample $N/$count to $DIR/input (no expected output available)"
-    fi
-  fi
-}
-
-# run main only when executed, not when sourced
-if [[ ${BASH_SOURCE[0]} == "$0" ]]; then main "$@"; fi
 
   local k noun="test cases" msg
   ((count == 1)) && noun="test case"
@@ -501,3 +248,10 @@ if [[ ${BASH_SOURCE[0]} == "$0" ]]; then main "$@"; fi
 
 # run main only when executed, not when sourced
 if [[ ${BASH_SOURCE[0]} == "$0" ]]; then main "$@"; fi
+
+#!/usr/bin/env bash
+# cpfetch.sh - fetch sample test cases from Codeforces, AtCoder, CodeChef, LeetCode.
+# Needs: curl, perl, jq
+#
+# Files are always written into ONE shared directory (the "CP root"):
+#   $CP_ROOT  (default: ~/cp)   ->  input, expected   (or input1, output1, ... with --all)
