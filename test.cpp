@@ -1,5 +1,9 @@
 #include <bits/stdc++.h>
+#include <climits>
 #include <cstdlib>
+#include <print>
+
+#include <vector>
 
 using ll = int64_t;
 using ull = uint64_t;
@@ -12,20 +16,35 @@ using ubyte = uint8_t;
 constexpr char END{'\n'};
 constexpr char yes[]{"YES"};
 constexpr char no[]{"NO"};
-constexpr double MOD{1e9 + 7};
+constexpr int MOD{1000000007};
 
 using namespace std;
 
-void solve(void) noexcept { return; }
+void solve(void) noexcept {
+  srand(time(nullptr));
+
+  vector<int> arr(SHRT_MAX);
+  for (int i{}; i < SHRT_MAX; ++i)
+    arr[i] = rand() % SHRT_MAX + 1;
+
+  for (int i{}; i < SHRT_MAX; ++i) {
+    if (arr[i] > MOD) [[unlikely]]
+      arr[i] %= MOD;
+  }
+
+  println("{}", arr);
+
+  return;
+}
 
 signed main() {
-  ios::sync_with_stdio(false);
-  cin.tie(nullptr);
-  cout.tie(nullptr);
+  // ios::sync_with_stdio(false);
+  // cin.tie(nullptr);
+  // cout.tie(nullptr);
 
-  int t{};
-  cin >> t;
-  while (t--)
-    solve();
+  // int t{};
+  // cin >> t;
+  // while (t--)
+  solve();
   return EXIT_SUCCESS;
 }
