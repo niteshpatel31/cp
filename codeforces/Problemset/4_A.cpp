@@ -6,6 +6,6 @@ int main() {
   std::cin.tie(nullptr);
   unsigned short num;
   std::cin >> num;
-  std::cout << ((num % 2 == 0 && num >= 4) ? "YES" : "NO");
+  std::cout << (num >= 4 && num % 2 == 0 ? "YES" : "NO");
   exit(EXIT_SUCCESS);
 }
