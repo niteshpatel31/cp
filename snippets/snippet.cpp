@@ -1053,9 +1053,7 @@ struct Sieve {
 // ============================================================================
 // Solution
 // ============================================================================
-void solve() {
-  // Write the solution here.
-}
+void solve() {}
 
 int main() {
   i32 tests = read<i32>(); // Set to 1 for single-test problems.

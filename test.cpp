@@ -19,23 +19,23 @@ constexpr char no[]{"NO"};
 constexpr int MOD{1000000007};
 
 using namespace std;
-
-void solve(void) noexcept {
-  srand(time(nullptr));
-
-  vector<int> arr(SHRT_MAX);
-  for (int i{}; i < SHRT_MAX; ++i)
-    arr[i] = rand() % SHRT_MAX + 1;
-
-  for (int i{}; i < SHRT_MAX; ++i) {
-    if (arr[i] > MOD) [[unlikely]]
-      arr[i] %= MOD;
-  }
-
-  println("{}", arr);
-
-  return;
-}
+//
+// void solve(void) noexcept {
+//   srand(time(nullptr));
+//
+//   vector<int> arr(SHRT_MAX);
+//   for (int i{}; i < SHRT_MAX; ++i)
+//     arr[i] = rand() % SHRT_MAX + 1;
+//
+//   for (int i{}; i < SHRT_MAX; ++i) {
+//     if (arr[i] > MOD) [[unlikely]]
+//       arr[i] %= MOD;
+//   }
+//
+//   println("{}", arr);
+//
+//   return;
+// }
 
 signed main() {
   // ios::sync_with_stdio(false);
@@ -45,6 +45,9 @@ signed main() {
   // int t{};
   // cin >> t;
   // while (t--)
-  solve();
+  // solve();
+  uint64_t t{};
+  cin >> t;
+  cout << (uint64_t(1) << t);
   return EXIT_SUCCESS;
 }
