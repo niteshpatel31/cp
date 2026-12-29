@@ -139,7 +139,7 @@ auto sorted_unique(auto v) {
 
 // Function to print Factors of a number
 void factors(i64 num) noexcept {
-  for (i64 i{1}; i <= num / i; ++i) {
+  for (i64 i{1}; i <= num / i; ++i) { // Safe instead of i*i <= n use i <= n/i
     if (num % i == 0)
       print("{0} {1} ", i, num / i);
   }

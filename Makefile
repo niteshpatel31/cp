@@ -1,5 +1,5 @@
 CXX      := g++
-CXXFLAGS := -std=c++23 -g -Wall -Werror -Wextra -fsanitize=address,undefined
+CXXFLAGS := -std=c++23 -Wall -Wextra -Wconversion -DLOCAL -g -O2 -fsanitize=address,undefined
 LDFLAGS  := -lfmt
 
 # This Makefile lives in the CP root, next to input / expected / output.
